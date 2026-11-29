@@ -126,7 +126,11 @@ final class TokiDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         timer?.tolerance = 2
     }
 
-    @objc private func dayChanged() { refresh() }
+    @objc nonisolated private func dayChanged() {
+        Task { @MainActor [weak self] in
+            self?.refresh()
+        }
+    }
 
     private func refresh() {
         let today = Calendar.current.startOfDay(for: Date())
