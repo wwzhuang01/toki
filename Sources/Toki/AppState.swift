@@ -125,6 +125,17 @@ final class AppState {
         return (Double(value) / divisor).formatted(.number.precision(.fractionLength(0...2)).locale(language.locale)) + suffix
     }
 
+    func menuTokenCount(_ value: Int64) -> String {
+        let divisor: Double
+        let suffix: String
+        switch value {
+        case 999_995_000_000...: (divisor, suffix) = (1_000_000_000_000, "T")
+        case 1_000_000_000...: (divisor, suffix) = (1_000_000_000, "B")
+        default: return compactInteger(value)
+        }
+        return (Double(value) / divisor).formatted(.number.precision(.fractionLength(2)).locale(language.locale)) + suffix
+    }
+
     func compactInteger(_ value: Int64) -> String {
         let divisor: Double
         let suffix: String

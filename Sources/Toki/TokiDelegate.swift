@@ -163,7 +163,7 @@ final class TokiDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private func updateStatusItem() {
         guard let button = item?.button else { return }
         let summary = state.today
-        let count = summary.map { state.compactInteger($0.totalTokens) } ?? "—"
+        let count = summary.map { state.menuTokenCount($0.totalTokens) } ?? "—"
         let title: String
         switch state.menuFormat {
         case .compact: title = count
