@@ -263,6 +263,29 @@ private func hex(_ data: [UInt8]) -> String { data.map { String(format: "%02x", 
     #expect(pricing.price(value).cost == nil)
 }
 
+@Test func codexRoutesUseExactThenBasePricingWithoutMergingModels() {
+    let pricing = Pricing(table: Pricing.parse([
+        "gpt-6.2-sol": ["input_cost_per_token": 2.0, "output_cost_per_token": 4.0],
+        "custom/gpt-6.2-sol": ["input_cost_per_token": 5.0, "output_cost_per_token": 6.0]
+    ]))
+    let now = Date()
+    let names = ["macminidh3/codex/gpt-6.2-sol", "auto/gpt-6.2-sol", "custom/gpt-6.2-sol", "auto/unknown"]
+    let records = names.map {
+        UsageRecord(provider: .codex, timestampMs: now.milliseconds, model: $0, sessionId: "",
+                    totals: Tokens(uncachedInputTokens: 1, outputTokens: 1))
+    }
+    let summary = Aggregation.summarize(
+        files: [UsageFile(path: "routes", records: records)],
+        window: UsageWindow(days: 1, now: now, calendar: .current), now: now, pricing: pricing
+    )
+    #expect(summary.models.first { $0.model == names[0] }?.usage.costUsd == 6)
+    #expect(summary.models.first { $0.model == names[1] }?.usage.costUsd == 6)
+    #expect(summary.models.first { $0.model == names[2] }?.usage.costUsd == 11)
+    #expect(summary.usage.unpricedRecords == 1)
+    #expect(summary.usage.costUsd == 23)
+    #expect(summary.trend.reduce(0) { $0 + $1.costUsd } == 23)
+}
+
 @Test func aggregationFiltersBeforeAliasingAndDedupesMovedCodexWithOccurrences() throws {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = try #require(TimeZone(secondsFromGMT: 0))

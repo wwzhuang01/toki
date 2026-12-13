@@ -154,12 +154,12 @@ struct Pricing {
                           ultrafast: tokenRates(entry, suffix: suffix + "_ultrafast", base: standard))
     }
 
-    func lookup(_ model: String) -> ModelRate? {
+    func lookup(_ model: String, allowRoutePrefix: Bool = false) -> ModelRate? {
         let normalized = trimmed(model).lowercased()
         let key = String(normalized.prefix { $0 != "[" })
         let bare = String(key.split(separator: "/", omittingEmptySubsequences: false).last ?? "")
         guard !["", "<synthetic>", "synthetic", "opus", "sonnet", "haiku", "fable"].contains(bare) else { return nil }
-        return table[key]
+        return table[key] ?? (allowRoutePrefix ? table[bare] : nil)
     }
 
     func aliased(_ record: UsageRecord, to model: String) -> UsageRecord {
@@ -173,7 +173,8 @@ struct Pricing {
     func price(_ record: UsageRecord) -> Result {
         let override = overrides[trimmed(record.model)]
         let reported = override == nil ? record.reportedCostUsd : nil
-        let rate = override ?? record.rateModel.flatMap(lookup) ?? lookup(record.model)
+        let rate = override ?? record.rateModel.flatMap { lookup($0) }
+            ?? lookup(record.model, allowRoutePrefix: record.provider == .codex)
         guard let rate else { return Result(cost: reported, savings: 0) }
         let rates = rate.rates(record.speed, record.totals.input)
         return Result(cost: reported ?? rates.cost(record),
